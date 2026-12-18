@@ -17,120 +17,125 @@ You should have received a copy of the GNU General Public License
 along with FileORZ.  If not, see <https://www.gnu.org/licenses/
 """
 
-from os import *
 from datetime import datetime
-import sys
 import os
+import sys
 from send2trash import send2trash
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from utils.Delete_folder import get_all_category_names
 from utils.model import load_config
 
-CONFIG = load_config("dist", "config")
-CONFIG_AUTO_DELETE = CONFIG["AutoDelete"]
+
+def _parse_days(raw_days) -> int | None:
+    try:
+        days = int(str(raw_days).strip())
+    except (TypeError, ValueError):
+        return None
+    if days < 0:
+        return None
+    return days
+
+
+def _delete_file(
+    file_path: str, file_name: str, use_trash: bool, delete_permanently: bool
+) -> bool:
+    try:
+        if use_trash:
+            send2trash(file_path)
+            print(f"O arquivo {file_name} foi enviado para a lixeira")
+            return True
+        if delete_permanently:
+            os.remove(file_path)
+            print(f"O arquivo {file_name} foi excluído permanentemente")
+            return True
+    except Exception as error:
+        print(f"[ERRO] Falha ao excluir '{file_path}': {error}")
+    return False
 
 
 def AutoDelete():
-    def GetConfig() -> tuple[bool, bool, bool, str]:
-        data = load_config("dist", "config")
-
-        cfg = data.get("AutoDeleteConfig", {})
-
-        by_create_date = cfg.get("Por Data de Criação", False)
-        by_last_modified_date = cfg.get("Por Data de Modificação", False)
-        days_to_auto_delete = cfg.get("Dias para Auto Deletar", "0")
-
-        return by_create_date, by_last_modified_date, days_to_auto_delete
-
-    def scan_files(
-        PATH_FILES,
-    ):  # Escaneia os arquivos da pasta e trás as datas de criação e modificação
-        Dias_Config = int(GetConfig()[2])
-        File_Name = str()
-
-        from typing import Optional
-
-        CreateDate: Optional[datetime] = None
-        ModifyDate: Optional[datetime] = None
-        with scandir(PATH_FILES) as entries:
-            for entry in entries:
-                if entry.is_file():
-                    File_Name = entry.name
-                    CreateDate = datetime.fromtimestamp(entry.stat().st_birthtime)
-                    ModifyDate = datetime.fromtimestamp(entry.stat().st_mtime)
-                    # Validação de exclusão
-                    if CONFIG_AUTO_DELETE == True:
-                        if (datetime.now() - CreateDate).days > Dias_Config:
-                            if GetConfig()[0] == True:
-                                if CONFIG["Enviar Para Lixeira"] == True:
-                                    send2trash(entry.path)
-                                    print(
-                                        f"O arquivo {File_Name} foi enviado para a lixeira"
-                                    )
-                                elif CONFIG["Excluir permanentemente"] == True:
-                                    remove(entry.path)
-                                    print(
-                                        f"O arquivo {File_Name} foi excluído permanentemente"
-                                    )
-                            else:
-                                print(f"Configuração de data de criação desativada")
-                        else:
-                            print(
-                                f"Nenhum arquivo está a mais de  {Dias_Config} dias para ser excluído\n Por data de criação"
-                            )
-
-                    if GetConfig()[1] == True:
-                        if (datetime.now() - ModifyDate).days > Dias_Config:
-                            if CONFIG["Enviar Para Lixeira"] == True:
-                                send2trash(entry.path)
-                                print(
-                                    f"O arquivo {File_Name} foi enviado para a lixeira"
-                                )
-                            elif CONFIG["Excluir permanentemente"] == True:
-                                remove(entry.path)
-                                print(
-                                    f"O arquivo {File_Name} foi excluído permanentemente"
-                                )
-                        else:
-                            print(
-                                f"Nenhum arquivo está a mais de  {Dias_Config} dias para ser excluído\n Por data de modificação"
-                            )
-                    else:
-                        print("Configuração de data de modificação desativada")
-                else:
-                    print("Configuração de auto-delete desativada")
-
-    Ignore_Config = [
-        "Folder",
-        "AutoDelete",
-        "AutoDeleteConfig",
-        "Startup",
-        "timeverification",
-        "Enviar Para Lixeira",
-        "Excluir permanentemente",
-        "AdvancedOrganize",
-    ]
-
-    if CONFIG_AUTO_DELETE == True:
-        for key in CONFIG:
-            if key in Ignore_Config:
-                pass
-            else:
-                if not path.exists(CONFIG["Folder"] + "\\" + key):
-                    print(
-                        f"A pasta {CONFIG['Folder']}\\ {key} não foi encontrada ou não existe"
-                    )
-                else:
-                    for subfolder in os.listdir(CONFIG["Folder"] + "\\" + key):
-                        subfolder = subfolder.upper().replace(".", "")
-                        Absolute_Path = CONFIG["Folder"] + "\\" + key + "\\" + subfolder
-                        if path.exists(Absolute_Path):
-                            scan_files(Absolute_Path)
-                            print(f"A pasta {Absolute_Path} foi Encontrada")
-                        else:
-                            print(f"Pasta {Absolute_Path} não encontrada ou não existe")
-    else:
+    config = load_config("dist", "config")
+    if not config.get("AutoDelete", False):
         print("Configuração de auto-delete desativada")
+        return
+
+    use_trash = bool(config.get("Enviar Para Lixeira", False))
+    delete_permanently = bool(config.get("Excluir permanentemente", False))
+    if not use_trash and not delete_permanently:
+        print("[AVISO] Nenhum modo de exclusão de arquivos está selecionado.")
+        return
+
+    cfg = config.get("AutoDeleteConfig", {})
+    by_create_date = bool(cfg.get("Por Data de Criação", False))
+    by_modify_date = bool(cfg.get("Por Data de Modificação", False))
+    if not by_create_date and not by_modify_date:
+        print("[AVISO] Nenhum filtro de data está selecionado para auto-delete.")
+        return
+
+    days_config = _parse_days(cfg.get("Dias para Auto Deletar", "15"))
+    if days_config is None:
+        print("[AVISO] Valor inválido em 'Dias para Auto Deletar'.")
+        return
+
+    base_folder = config.get("Folder", "")
+    if not base_folder or not os.path.isdir(base_folder):
+        print(f"A pasta principal '{base_folder}' não foi encontrada ou não existe")
+        return
+
+    category_names = get_all_category_names()
+    now = datetime.now()
+    found_category = False
+    deleted_count = 0
+
+    try:
+        entries = os.listdir(base_folder)
+    except OSError as error:
+        print(f"[ERRO] Falha ao listar '{base_folder}': {error}")
+        return
+
+    for entry_name in entries:
+        category_path = os.path.join(base_folder, entry_name)
+        if (
+            not os.path.isdir(category_path)
+            or entry_name.lower() not in category_names
+        ):
+            continue
+
+        found_category = True
+        for root, _, files in os.walk(category_path):
+            for file_name in files:
+                file_path = os.path.join(root, file_name)
+                try:
+                    stat_info = os.stat(file_path)
+                except OSError as error:
+                    print(f"[ERRO] Falha ao ler '{file_path}': {error}")
+                    continue
+
+                should_delete = False
+                if by_create_date:
+                    create_date = datetime.fromtimestamp(
+                        getattr(stat_info, "st_birthtime", stat_info.st_ctime)
+                    )
+                    if (now - create_date).days >= days_config:
+                        should_delete = True
+
+                if not should_delete and by_modify_date:
+                    modify_date = datetime.fromtimestamp(stat_info.st_mtime)
+                    if (now - modify_date).days >= days_config:
+                        should_delete = True
+
+                if should_delete and _delete_file(
+                    file_path, file_name, use_trash, delete_permanently
+                ):
+                    deleted_count += 1
+
+    if not found_category:
+        print(f"Nenhuma pasta de categoria encontrada em '{base_folder}'.")
+    elif deleted_count == 0:
+        print(
+            f"Nenhum arquivo atingiu {days_config} dias para exclusão."
+        )
 
 
 if __name__ == "__main__":

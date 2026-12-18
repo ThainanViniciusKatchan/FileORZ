@@ -106,7 +106,6 @@ def Enable_Disable_AutoDelete(parent_frame, ext_frame):
 
 def Select_Filter(ext_frame):
     t = Translate()
-    config = load_config("dist", "config")
     filter_obj = delete.AutoDeleFilter().GetFilters()
 
     lbl_title_filter = customtkinter.CTkLabel(
@@ -119,18 +118,15 @@ def Select_Filter(ext_frame):
         row=0, column=0, columnspan=6, padx=15, pady=(12, 5), sticky="w"
     )
 
-    filters_dict = config.get("AutoDeleteConfig", {})
     selected_option_str = ""
     for Filter_name, is_enabled in filter_obj.items():
         if is_enabled:
             selected_option_str = Filter_name
             break
 
-    if selected_option_str == "" and len(filters_dict) > 0:
-        for k in filters_dict:
-            if k != "Dias para Auto Deletar":
-                selected_option_str = k
-                break
+    if selected_option_str == "":
+        selected_option_str = "Por Data de Criação"
+        delete.AutoDeleFilter.SetFilters(None, selected_option_str, True)
 
     radio_var = customtkinter.StringVar(value=selected_option_str)
     col = 0
@@ -148,23 +144,22 @@ def Select_Filter(ext_frame):
         ),
     ]
     for Filter_key, Filter_label in filter_labels:
-        if Filter_key in filters_dict:
-            radio = customtkinter.CTkRadioButton(
-                ext_frame,
-                text=Filter_label,
-                value=Filter_key,
-                variable=radio_var,
-                font=customtkinter.CTkFont(family="Consolas", size=12),
-                fg_color=COLORS["checkbox_fg"],
-                hover_color=COLORS["checkbox_hover"],
-                border_color=COLORS["border"],
-                text_color=COLORS["text_primary"],
-                command=lambda f=Filter_key: delete.AutoDeleFilter.SetFilters(
-                    None, f, True
-                ),
-            )
-            radio.grid(row=row, column=col, padx=(15, 20), pady=4, sticky="w")
-            col += 1
+        radio = customtkinter.CTkRadioButton(
+            ext_frame,
+            text=Filter_label,
+            value=Filter_key,
+            variable=radio_var,
+            font=customtkinter.CTkFont(family="Consolas", size=12),
+            fg_color=COLORS["checkbox_fg"],
+            hover_color=COLORS["checkbox_hover"],
+            border_color=COLORS["border"],
+            text_color=COLORS["text_primary"],
+            command=lambda f=Filter_key: delete.AutoDeleFilter.SetFilters(
+                None, f, True
+            ),
+        )
+        radio.grid(row=row, column=col, padx=(15, 20), pady=4, sticky="w")
+        col += 1
 
 
 def Time_AutoDelete(ext_frame):
@@ -185,7 +180,9 @@ def Time_AutoDelete(ext_frame):
         row=5, column=0, columnspan=6, padx=15, pady=(5, 15), sticky="w"
     )
 
-    time_value = config.get("AutoDeleteConfig", {}).get("Dias para Auto Deletar", "15")
+    time_value = str(
+        config.get("AutoDeleteConfig", {}).get("Dias para Auto Deletar", "15")
+    )
     valid_values = [
         "5", "10", "15", "20", "25", "30", "60", "120", "180", "240", "300", "360"
     ]
@@ -242,6 +239,7 @@ def type_of_delete(ext_frame):
 
     if not selected_option_str:
         selected_option_str = "Enviar Para Lixeira"
+        delete.AutoDelete.SetFilters(None, selected_option_str, True)
 
     radio_var = customtkinter.StringVar(value=selected_option_str)
     col = 0
@@ -334,6 +332,8 @@ def Folder_Delete_Type(ext_frame):
         selected_type = "excluir_permanentemente"
     else:
         selected_type = "lixeira"
+        if not filters_obj.get("lixeira", False):
+            folder_del_obj.SetFilters("lixeira", True)
 
     radio_var = customtkinter.StringVar(value=selected_type)
 
@@ -383,6 +383,8 @@ def Folder_Delete_Scope(ext_frame):
         selected_scope = "pastas_ORZ"
     else:
         selected_scope = "todas"
+        if not filters_obj.get("todas", False):
+            folder_del_obj.SetFilters("todas", True)
 
     radio_var = customtkinter.StringVar(value=selected_scope)
 

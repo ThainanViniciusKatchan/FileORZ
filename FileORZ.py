@@ -148,10 +148,15 @@ def loop_verification():
         # AutoDelete empty folders
         del_folder = Delete_Folde()
         if del_folder.Getativado == True:
-            if del_folder.Getpasta_orz == True:
-                ORZ_folders()
-            elif del_folder.Gettodas == True:
-                all_folders()
+            try:
+                if del_folder.Getpasta_orz == True:
+                    ORZ_folders()
+                elif del_folder.Gettodas == True:
+                    all_folders()
+                else:
+                    print("[AVISO] Nenhum escopo de exclusão de pastas configurado.")
+            except Exception as e:
+                print(f"[ERRO] Falha na auto exclusão de pastas: {e}")
         else:
             print("[INFO] Auto exclusão de pastas desabilitada.")
 
@@ -165,10 +170,12 @@ def loop_verification():
         autodelete = delete.AutoDelete().GetAutoDelete
 
         if autodelete == True:
-            AutoDelete()
+            try:
+                AutoDelete()
+            except Exception as e:
+                print(f"[ERRO] Falha no AutoDelete de arquivos: {e}")
         else:
             print("[INFO] AutoDelete desabilitado.")
-            pass
 
         # Files Organization
         if exts.Extensions().get_enable:

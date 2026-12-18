@@ -613,7 +613,7 @@ def git_comands(v):
 
     try:
         tag = f"v{v}"
-        installer_path = Path.home() / "Desktop" / f"FileORZ_install_{v}.exe"
+        installer_path = Path(BASE_DIR) / "inno" / f"FileORZ_install_{v}.exe"
 
         print(f"\nCriando tag e release para a versão {tag}...")
 
@@ -718,11 +718,13 @@ def gravar_nova_versao(type_version):
 
 def criar_iss_temp(v):
 
-    with open(os.path.join(os.getcwd(), "Setup.iss"), "r") as file:
+    with open(os.path.join(os.getcwd(), "Setup.iss"), "r", encoding="utf-8") as file:
         content = file.read()
     content = content.replace("{{VERSION}}", v)
 
-    with open(os.path.join(os.getcwd(), "setup_temp.iss"), "w") as file:
+    with open(
+        os.path.join(os.getcwd(), "setup_temp.iss"), "w", encoding="utf-8"
+    ) as file:
         file.write(content)
 
 

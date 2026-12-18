@@ -32,9 +32,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 ; Remove the following line to run in administrative install mode (install for all users).
 PrivilegesRequired=lowest
-OutputDir={#GetEnv('USERPROFILE')}\Desktop
+OutputDir={#SourcePath}inno
 OutputBaseFilename=FileORZ_install_{{VERSION}}
-SetupIconFile={#GetEnv('USERPROFILE')}\Desktop\FileORZ\ui\icon\IconApp.ico
+SetupIconFile={#SourcePath}FileORZ\ui\icon\IconApp.ico
 SolidCompression=yes
 WizardStyle=modern dark
 
@@ -47,12 +47,11 @@ Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-[Files]
-Source: "dist\config.json"; DestDir: "{app}\dist"; Flags: uninsneveruninstall onlyifdoesntexist
-Source: "dist\Key_Words.json"; DestDir: "{app}\dist"; Flags: uninsneveruninstall onlyifdoesntexist
+Source: "{#SourcePath}FileORZ\dist\config.json"; DestDir: "{app}\dist"; Flags: uninsneveruninstall onlyifdoesntexist
+Source: "{#SourcePath}FileORZ\dist\Key_Words.json"; DestDir: "{app}\dist"; Flags: uninsneveruninstall onlyifdoesntexist
 
-Source: "{#GetEnv('USERPROFILE')}\Desktop\FileORZ\FileORZ\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#GetEnv('USERPROFILE')}\Desktop\FileORZ\FileORZ\*"; DestDir: "{app}"; Excludes: "dist\config.json,dist\Key_Words.json"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourcePath}FileORZ\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourcePath}FileORZ\*"; DestDir: "{app}"; Excludes: "{#MyAppExeName},dist\config.json,dist\Key_Words.json"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
@@ -78,19 +77,19 @@ begin
   if CurStep = ssInstall then
   begin
     if FileExists(ConfigOrigem) then 
-      FileCopy(ConfigOrigem, ConfigBackup, False);
+      CopyFile(ConfigOrigem, ConfigBackup, False);
       
     if FileExists(KeyWordsOrigem) then 
-      FileCopy(KeyWordsOrigem, KeyWordsBackup, False);
+      CopyFile(KeyWordsOrigem, KeyWordsBackup, False);
   end
   
   { Ocorre DEPOIS que tudo foi instalado }
   else if CurStep = ssPostInstall then
   begin
     if FileExists(ConfigBackup) then 
-      FileCopy(ConfigBackup, ConfigOrigem, False);
+      CopyFile(ConfigBackup, ConfigOrigem, False);
       
     if FileExists(KeyWordsBackup) then 
-      FileCopy(KeyWordsBackup, KeyWordsOrigem, False);
+      CopyFile(KeyWordsBackup, KeyWordsOrigem, False);
   end;
 end;
