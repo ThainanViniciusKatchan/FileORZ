@@ -333,20 +333,20 @@ def criar_config_padrao():
         "Startup": False,
         "Folder": "",
         "AutoDelete": False,
-        "Enviar Para Lixeira": False,
+        "Enviar Para Lixeira": True,
         "Excluir permanentemente": False,
         "AdvancedOrganize": False,
         "AutoDeleteConfig": {
-            "Por Data de Criação": False,
+            "Por Data de Criação": True,
             "Por Data de Modificação": False,
             "Dias para Auto Deletar": "15",
         },
         "folder_delete": {
             "ativado": False,
-            "lixeira": False,
+            "lixeira": True,
             "excluir_permanentemente": False,
             "pastas_ORZ": False,
-            "tudo": False,
+            "todas": True,
         },
     }
 
